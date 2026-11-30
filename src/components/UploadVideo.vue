@@ -187,37 +187,37 @@ function handlePreviewUserClip() {
             <div class="text-xs font-medium text-zinc-100 truncate" :title="userClip.name">
               {{ userClip.name }}
             </div>
-            <div class="text-[11px] text-zinc-500 flex items-center gap-2 font-mono">
-              <span>Size: {{ userClip.size ? videoService.formatBytes(userClip.size) : 'Ready' }}</span>
+            <div class="text-[11px] text-zinc-500 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono">
+              <span class="whitespace-nowrap">Size: {{ userClip.size ? videoService.formatBytes(userClip.size) : 'Ready' }}</span>
               <span>•</span>
-              <span>Track 2 (10-16s)</span>
+              <span class="whitespace-nowrap">Track 2 (10-16s)</span>
             </div>
 
-            <div class="pt-1 flex items-center gap-1.5">
+            <div class="pt-1 flex flex-wrap items-center gap-1.5">
               <button
                 @click="handlePreviewUserClip"
-                class="px-2 py-1 bg-[#2e2e2e] hover:bg-[#383838] text-zinc-100 rounded text-[11px] font-medium flex items-center gap-1 transition"
+                class="px-2 py-1 bg-[#2e2e2e] hover:bg-[#383838] text-zinc-100 rounded text-[11px] font-medium flex items-center gap-1 whitespace-nowrap transition"
               >
-                <Play class="w-3 h-3 fill-current" />
+                <Play class="w-3 h-3 fill-current shrink-0" />
                 <span>Play Clip</span>
               </button>
               <button
                 @click="triggerUpload"
-                class="px-2 py-1 bg-[#262626] hover:bg-[#303030] text-zinc-300 rounded text-[11px] font-medium flex items-center gap-1 border border-[#333] transition"
+                class="px-2 py-1 bg-[#262626] hover:bg-[#303030] text-zinc-300 rounded text-[11px] font-medium flex items-center gap-1 border border-[#333] whitespace-nowrap transition"
               >
-                <RefreshCw class="w-3 h-3" />
+                <RefreshCw class="w-3 h-3 shrink-0" />
                 <span>Replace</span>
               </button>
               <button
                 @click="projectStore.replaceAIVideoWithUserVideo(); editorStore.notify('success', 'Uploaded video used to replace AI video')"
-                class="px-2 py-1 bg-[#2e2e2e] hover:bg-[#383838] text-zinc-100 rounded text-[11px] font-medium flex items-center gap-1 transition"
+                class="px-2 py-1 bg-[#2e2e2e] hover:bg-[#383838] text-zinc-100 rounded text-[11px] font-medium flex items-center gap-1 whitespace-nowrap transition"
               >
-                <Film class="w-3 h-3" />
+                <Film class="w-3 h-3 shrink-0" />
                 <span>Use as AI</span>
               </button>
               <button
                 @click="handleRemove"
-                class="p-1 text-[#c98a8a] hover:bg-[#332424] rounded transition"
+                class="p-1 text-[#c98a8a] hover:bg-[#332424] rounded transition shrink-0"
                 title="Remove video"
               >
                 <Trash2 class="w-3.5 h-3.5" />
