@@ -1,4 +1,7 @@
 export type FontFamilyKey =
+  | 'TikTok Classic'
+  | 'iPhone'
+  | 'TikTok Sans'
   | 'Classic'
   | 'Modern'
   | 'Serif'
@@ -16,6 +19,21 @@ export interface FontOption {
 }
 
 export const FONT_OPTIONS: FontOption[] = [
+  {
+    label: 'TikTok Classic',
+    fontFamily: "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+    sample: 'TikTok Classic',
+  },
+  {
+    label: 'iPhone',
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif",
+    sample: 'iPhone',
+  },
+  {
+    label: 'TikTok Sans',
+    fontFamily: "'DM Sans', 'Plus Jakarta Sans', sans-serif",
+    sample: 'TikTok Sans',
+  },
   { label: 'Classic', fontFamily: "'Cinzel', serif", sample: 'Classic' },
   { label: 'Modern', fontFamily: "'Montserrat', sans-serif", sample: 'Modern' },
   { label: 'Serif', fontFamily: "'Playfair Display', serif", sample: 'Serif' },
@@ -26,6 +44,10 @@ export const FONT_OPTIONS: FontOption[] = [
   { label: 'Retro', fontFamily: "'Righteous', cursive", sample: 'Retro' },
   { label: 'Minimal', fontFamily: "'Space Grotesk', sans-serif", sample: 'Minimal' },
 ]
+
+export const FONT_MAP: Record<string, string> = Object.fromEntries(
+  FONT_OPTIONS.map((opt) => [opt.label, opt.fontFamily])
+)
 
 export interface TextShadowStyle {
   enabled: boolean

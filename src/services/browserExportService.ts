@@ -1,20 +1,8 @@
 import type { ProjectState } from '@/types/project'
 import type { VideoCropSettings } from '@/types/video'
-import type { TextItem } from '@/types/text'
+import { FONT_MAP, type TextItem } from '@/types/text'
 import type { ProgressCallback } from './ffmpegService'
 import { videoService } from './videoService'
-
-const FONT_MAP: Record<string, string> = {
-  Classic: "'Cinzel', serif",
-  Modern: "'Montserrat', sans-serif",
-  Serif: "'Playfair Display', serif",
-  Sans: "'Inter', sans-serif",
-  Bold: "'Anton', sans-serif",
-  Elegant: "'Dancing Script', cursive",
-  Handwriting: "'Dancing Script', cursive",
-  Retro: "'Righteous', cursive",
-  Minimal: "'Space Grotesk', sans-serif",
-}
 
 export const browserExportService = {
   /**
@@ -41,6 +29,9 @@ export const browserExportService = {
       if (project.aspectRatio === '16:9') {
         width = 1280
         height = 720
+      } else if (project.aspectRatio === '4:5') {
+        width = 720
+        height = 900
       } else if (project.aspectRatio === '1:1') {
         width = 720
         height = 720
@@ -307,10 +298,11 @@ export const browserExportService = {
           ctx!.restore()
         }
 
-        // 3. Fade / Matte floor
+        // 3. Fade / Matte floor (Screen blend lifts dark floor like CapCut)
         if (f.fade && f.fade > 0) {
           const alpha = ((f.fade / 100) * 0.15 * weight).toFixed(3)
           ctx!.save()
+          ctx!.globalCompositeOperation = 'screen'
           ctx!.fillStyle = `rgba(24, 25, 32, ${alpha})`
           ctx!.fillRect(0, 0, width, height)
           ctx!.restore()

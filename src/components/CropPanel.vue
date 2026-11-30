@@ -4,7 +4,7 @@ import { useProjectStore } from '@/stores/projectStore'
 import { useVideoStore } from '@/stores/videoStore'
 import { useEditorStore } from '@/stores/editorStore'
 import { DEFAULT_CROP_SETTINGS } from '@/types/video'
-import type { VideoCropSettings } from '@/types/video'
+import type { AspectRatio, VideoCropSettings } from '@/types/video'
 import {
   Crop,
   Maximize2,
@@ -17,6 +17,7 @@ import {
   Film,
   Sparkles,
   Smartphone,
+  RectangleVertical,
   Monitor,
   Square,
 } from 'lucide-vue-next'
@@ -43,6 +44,20 @@ function updateCrop(partial: Partial<VideoCropSettings>) {
     projectStore.updateUserCrop(partial)
   } else {
     projectStore.updateAICrop(partial)
+  }
+}
+
+const cropRatios: { value: AspectRatio; label: string; desc: string; icon: any }[] = [
+  { value: '4:5', label: '4:5 Portrait', desc: 'IG Feed / Ads', icon: RectangleVertical },
+  { value: '9:16', label: '9:16 Vertical', desc: 'TikTok / Reels', icon: Smartphone },
+  { value: '1:1', label: '1:1 Square', desc: 'Square Feed', icon: Square },
+  { value: '16:9', label: '16:9 Wide', desc: 'YouTube', icon: Monitor },
+]
+
+function applyCropRatio(ratio: AspectRatio) {
+  projectStore.aspectRatio = ratio
+  if (currentCrop.value.mode === 'fit') {
+    updateCrop({ mode: 'fill', scale: 1, x: 0, y: 0 })
   }
 }
 
@@ -145,6 +160,33 @@ function selectTarget(target: 'user' | 'ai') {
       class="p-3 rounded-md bg-[#26221a] border border-[#4a3e28] text-[#e3c896] text-xs flex items-center gap-2"
     >
       <span>No video loaded for {{ activeTarget === 'user' ? 'Track 2 (User Video)' : 'Track 1 (AI Video)' }}. Upload or generate a video first.</span>
+    </div>
+
+    <!-- Crop Ratio Presets (4:5, 9:16, 1:1, 16:9) -->
+    <div class="space-y-2">
+      <div class="flex items-center justify-between">
+        <label class="text-[11px] font-medium text-zinc-500">Crop Ratio (Potong Rasio)</label>
+        <span class="text-[10px] font-mono text-zinc-400">{{ projectStore.aspectRatio }}</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          v-for="ratio in cropRatios"
+          :key="ratio.value"
+          @click="applyCropRatio(ratio.value)"
+          class="py-2 px-2.5 rounded-md border flex items-center gap-2 transition text-left"
+          :class="[
+            projectStore.aspectRatio === ratio.value
+              ? 'bg-[#2e2e2e] border-[#555] text-zinc-100'
+              : 'bg-[#202020] border-[#2c2c2c] text-zinc-500 hover:text-zinc-300'
+          ]"
+        >
+          <component :is="ratio.icon" class="w-4 h-4 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium leading-tight">{{ ratio.label }}</div>
+            <div class="text-[9px] text-zinc-600 truncate">{{ ratio.desc }}</div>
+          </div>
+        </button>
+      </div>
     </div>
 
     <!-- Framing Modes -->
@@ -317,8 +359,8 @@ function selectTarget(target: 'user' | 'ai') {
     <!-- Quick Info Tip -->
     <div class="text-[11px] text-zinc-600 p-2.5 rounded-md bg-[#1a1a1a] border border-[#262626] space-y-1 leading-relaxed">
       <div class="text-zinc-400 font-medium">Tips:</div>
-      <p>• Use <span class="text-zinc-300">Fill (Cover)</span> to convert horizontal 16:9 video to full screen 9:16 vertical without black bars.</p>
-      <p>• Use <span class="text-zinc-300">Scale & Pan</span> to zoom into a product or specific person in the frame.</p>
+      <p>• Select <span class="text-zinc-300">4:5 Portrait</span> or <span class="text-zinc-300">9:16 Vertical</span> to crop your video frame for Instagram Feed or TikTok/Reels.</p>
+      <p>• Use <span class="text-zinc-300">Fill (Cover)</span> to crop without black bars, or <span class="text-zinc-300">Scale & Pan</span> to zoom into a product or person.</p>
     </div>
   </div>
 </template>

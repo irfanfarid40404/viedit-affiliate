@@ -43,6 +43,8 @@ const containerBoxStyle = computed(() => {
     switch (projectStore.aspectRatio) {
       case '16:9':
         return { aspectRatio: '16/9', maxHeight: '100%', maxWidth: '100%' }
+      case '4:5':
+        return { aspectRatio: '4/5', maxHeight: '100%', maxWidth: '100%' }
       case '1:1':
         return { aspectRatio: '1/1', maxHeight: '100%', maxWidth: '100%' }
       case '9:16':
@@ -57,6 +59,7 @@ const containerBoxStyle = computed(() => {
 
   let targetRatio = 9 / 16
   if (projectStore.aspectRatio === '16:9') targetRatio = 16 / 9
+  else if (projectStore.aspectRatio === '4:5') targetRatio = 4 / 5
   else if (projectStore.aspectRatio === '1:1') targetRatio = 1 / 1
 
   let w = 0

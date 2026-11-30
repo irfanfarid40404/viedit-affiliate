@@ -112,10 +112,10 @@ function handleInput(e: Event) {
     <!-- Aspect Ratio Picker -->
     <div>
       <label class="text-[11px] text-zinc-500 block mb-1 font-medium">Aspect Ratio</label>
-      <div class="grid grid-cols-3 gap-2">
+      <div class="grid grid-cols-4 gap-2">
         <button
           type="button"
-          v-for="ar in ['9:16', '16:9', '1:1'] as AspectRatio[]"
+          v-for="ar in ['9:16', '4:5', '16:9', '1:1'] as AspectRatio[]"
           :key="ar"
           @click="emit('update:aspectRatio', ar)"
           :disabled="isGenerating"

@@ -5,7 +5,7 @@ import { put } from '@vercel/blob'
 
 export interface VeoGenerationRequest {
   prompt: string
-  aspectRatio?: '9:16' | '16:9' | '1:1'
+  aspectRatio?: '9:16' | '4:5' | '16:9' | '1:1'
   quality?: 'standard' | 'high'
 }
 
@@ -104,7 +104,7 @@ function clearWatchdog(operationId: string) {
 function stretchToTenSeconds(
   inputPath: string,
   outputPath: string,
-  aspect: '9:16' | '16:9' | '1:1'
+  aspect: '9:16' | '4:5' | '16:9' | '1:1'
 ): Promise<void> {
   // Probe actual source duration to compute the stretch factor
   let sourceDuration = 8
@@ -124,6 +124,7 @@ function stretchToTenSeconds(
   const stretch = (10 / sourceDuration).toFixed(6)
   const dims =
     aspect === '16:9' ? { w: 1280, h: 720 } :
+    aspect === '4:5' ? { w: 720, h: 900 } :
     aspect === '1:1' ? { w: 720, h: 720 } :
     { w: 720, h: 1280 }
 
@@ -446,7 +447,7 @@ export const geminiVeoService = {
     task.progress = 10
 
     const wanted = req.aspectRatio || '9:16'
-    const apiAspect = wanted === '1:1' ? '16:9' : wanted
+    const apiAspect = wanted === '4:5' ? '9:16' : wanted === '1:1' ? '16:9' : wanted
 
     try {
       const response = await fetch('https://api.magichour.ai/v1/text-to-video', {
@@ -552,7 +553,7 @@ export const geminiVeoService = {
 
     // Veo on the Gemini API only accepts 16:9 or 9:16 — 1:1 is cropped later.
     const wanted = req.aspectRatio || '9:16'
-    const apiAspect = wanted === '1:1' ? '16:9' : wanted
+    const apiAspect = wanted === '4:5' ? '9:16' : wanted === '1:1' ? '16:9' : wanted
 
     let opName: string | null = null
     let lastError = ''
@@ -692,6 +693,9 @@ export const geminiVeoService = {
     if (req.aspectRatio === '16:9') {
       width = 1280
       height = 720
+    } else if (req.aspectRatio === '4:5') {
+      width = 720
+      height = 900
     } else if (req.aspectRatio === '1:1') {
       width = 720
       height = 720

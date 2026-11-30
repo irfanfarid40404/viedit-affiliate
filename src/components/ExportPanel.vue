@@ -29,6 +29,8 @@ const resolutionText = computed(() => {
   switch (projectStore.aspectRatio) {
     case '9:16':
       return '1080 x 1920 (Vertical HD)'
+    case '4:5':
+      return '1080 x 1350 (Portrait 4:5)'
     case '16:9':
       return '1920 x 1080 (Full HD)'
     case '1:1':

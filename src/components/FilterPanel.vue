@@ -12,7 +12,7 @@ const editorStore = useEditorStore()
 const savedPresets = ref<FilterPreset[]>([
   {
     id: 'preset-cinematic-default',
-    name: 'Cinematic Default',
+    name: 'CapCut Cinematic',
     filters: { ...DEFAULT_FILTERS },
   },
   {
@@ -68,7 +68,7 @@ function handleResetAll() {
 
 function handleApplyDefault() {
   projectStore.applyDefaultPreset()
-  editorStore.notify('success', 'Restored "Cinematic Default" preset')
+  editorStore.notify('success', 'Applied "CapCut Cinematic" preset')
 }
 
 function handleSaveCustomPreset() {

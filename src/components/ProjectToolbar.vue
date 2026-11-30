@@ -8,6 +8,7 @@ import {
   Save,
   Monitor,
   Smartphone,
+  RectangleVertical,
   Square,
   RotateCcw,
 } from 'lucide-vue-next'
@@ -18,6 +19,7 @@ const editorStore = useEditorStore()
 
 const aspectRatios: { label: string; value: AspectRatio; icon: any }[] = [
   { label: '9:16 (TikTok/Reels)', value: '9:16', icon: Smartphone },
+  { label: '4:5 (Instagram)', value: '4:5', icon: RectangleVertical },
   { label: '16:9 (YouTube)', value: '16:9', icon: Monitor },
   { label: '1:1 (Square)', value: '1:1', icon: Square },
 ]

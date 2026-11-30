@@ -66,7 +66,7 @@ export interface ExportCompositionRequest {
     musicVolume: number
     backgroundTrackUrl?: string
   }
-  aspectRatio?: '9:16' | '16:9' | '1:1'
+  aspectRatio?: '9:16' | '4:5' | '16:9' | '1:1'
   resolution?: '720p' | '1080p'
 }
 
@@ -142,13 +142,19 @@ export const videoExportService = {
 
     // 2. Hue rotation in degrees (-18 deg)
     if (f.hue && f.hue !== 0) {
-      segments.push(`hue=h=${f.hue}*PI/180`)
+      segments.push(`hue=h=${f.hue}`)
     }
 
     // 3. Color Temperature (Warm / Cool)
     if (f.temperature && f.temperature !== 0) {
       const shift = ((f.temperature || 0) / 100) * 0.20
       segments.push(`colorbalance=rs=${shift.toFixed(3)}:bs=${(-shift).toFixed(3)}`)
+    }
+
+    // 4. Fade (Lifts black floor to CapCut milky matte film tone)
+    if (f.fade && f.fade > 0) {
+      const lift = ((f.fade / 100) * 0.15).toFixed(3)
+      segments.push(`curves=m='0/${lift} 1/1'`)
     }
 
     // 4. Sharpening (Unsharp Mask 8)
@@ -208,6 +214,9 @@ export const videoExportService = {
       if (req.aspectRatio === '16:9') {
         targetW = is1080p ? 1920 : 1280
         targetH = is1080p ? 1080 : 720
+      } else if (req.aspectRatio === '4:5') {
+        targetW = is1080p ? 1080 : 720
+        targetH = is1080p ? 1350 : 900
       } else if (req.aspectRatio === '1:1') {
         targetW = is1080p ? 1080 : 720
         targetH = is1080p ? 1080 : 720

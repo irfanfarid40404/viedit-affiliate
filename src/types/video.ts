@@ -1,4 +1,4 @@
-export type AspectRatio = '9:16' | '16:9' | '1:1'
+export type AspectRatio = '9:16' | '4:5' | '16:9' | '1:1'
 
 export type VideoGenerationStatus =
   | 'idle'

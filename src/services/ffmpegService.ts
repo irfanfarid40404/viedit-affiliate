@@ -59,6 +59,9 @@ export const ffmpegService = {
       if (project.aspectRatio === '16:9') {
         canvasW = 1920
         canvasH = 1080
+      } else if (project.aspectRatio === '4:5') {
+        canvasW = 1080
+        canvasH = 1350
       } else if (project.aspectRatio === '1:1') {
         canvasW = 1080
         canvasH = 1080

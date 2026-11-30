@@ -2,7 +2,7 @@ import type { AIGenerationRequest, AIGenerationResponse } from '@/types/video'
 
 export interface GeminiVideoOptions {
   duration?: number // 10s default
-  aspectRatio?: '9:16' | '16:9' | '1:1'
+  aspectRatio?: '9:16' | '4:5' | '16:9' | '1:1'
   quality?: 'Standard' | 'High'
 }
 

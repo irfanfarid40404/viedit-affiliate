@@ -1,17 +1,5 @@
 import type { VideoClip } from '@/types/video'
-import type { TextItem } from '@/types/text'
-
-const FONT_MAP: Record<string, string> = {
-  Classic: "'Cinzel', serif",
-  Modern: "'Montserrat', sans-serif",
-  Serif: "'Playfair Display', serif",
-  Sans: "'Inter', sans-serif",
-  Bold: "'Anton', sans-serif",
-  Elegant: "'Dancing Script', cursive",
-  Handwriting: "'Dancing Script', cursive",
-  Retro: "'Righteous', cursive",
-  Minimal: "'Space Grotesk', sans-serif",
-}
+import { FONT_MAP, type TextItem } from '@/types/text'
 
 export interface VideoMetadata {
   duration: number
