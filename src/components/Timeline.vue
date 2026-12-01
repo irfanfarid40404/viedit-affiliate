@@ -16,6 +16,7 @@ import {
   Scissors,
   Split,
   Plus,
+  Upload,
 } from 'lucide-vue-next'
 
 const projectStore = useProjectStore()
@@ -23,6 +24,8 @@ const videoStore = useVideoStore()
 const editorStore = useEditorStore()
 
 const timelineBodyRef = ref<HTMLDivElement | null>(null)
+const track1FileInputRef = ref<HTMLInputElement | null>(null)
+const isUploadingTrack1 = ref(false)
 let isScrubbing = false
 
 // Playhead position (0 to 100%)
@@ -83,6 +86,46 @@ function selectClip(track: 'ai' | 'user' | 'text', id?: string) {
   } else if (track === 'text' && id) {
     editorStore.setSelectedTextId(id)
     editorStore.setActiveTab('text')
+  }
+}
+
+function triggerTrack1Upload() {
+  track1FileInputRef.value?.click()
+}
+
+async function handleTrack1FileSelect(e: Event) {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+
+  const validation = videoService.validateVideoFile(file)
+  if (!validation.valid) {
+    editorStore.notify('error', validation.error || 'Invalid video file')
+    target.value = ''
+    return
+  }
+
+  try {
+    isUploadingTrack1.value = true
+    const clip = await videoService.createClipFromFile(file)
+    projectStore.setAIVideo(clip)
+    videoStore.seek(0)
+    editorStore.notify('success', `Video "${file.name}" ditambahkan ke Track 1 (00:00 - 00:10)`)
+
+    videoService.uploadToBlob(file)
+      .then((uploaded) => {
+        if (uploaded?.url && projectStore.aiVideo && projectStore.aiVideo.id === clip.id) {
+          projectStore.aiVideo.cloudUrl = uploaded.url
+        }
+      })
+      .catch((err) => {
+        console.warn('Cloud sync skipped:', err.message)
+      })
+  } catch (err: any) {
+    editorStore.notify('error', err.message || 'Gagal memproses video yang diupload')
+  } finally {
+    isUploadingTrack1.value = false
+    target.value = ''
   }
 }
 </script>
@@ -184,7 +227,7 @@ function selectClip(track: 'ai' | 'user' | 'text', id?: string) {
         <TimelineTrack name="TRACK 1: AI VIDEO" :icon="Sparkles" badgeColor="bg-[#4e7d5b]">
           <TimelineClip
             v-if="projectStore.aiVideo"
-            title="Veo AI Generated Clip"
+            :title="projectStore.aiVideo.name || 'Veo AI Generated Clip'"
             subtitle="10.0s [00:00 - 00:10]"
             :startTime="0"
             :duration="10"
@@ -194,11 +237,33 @@ function selectClip(track: 'ai' | 'user' | 'text', id?: string) {
           />
           <div
             v-else
-            @click="editorStore.setActiveTab('ai')"
-            class="absolute left-0 top-1 bottom-1 w-[62.5%] rounded border border-dashed border-[#3a4a3e] bg-[#1e221e] text-[#6f8f76] text-[11px] font-medium flex items-center justify-center gap-1 cursor-pointer hover:bg-[#242a24] transition"
+            class="absolute left-0 top-1 bottom-1 w-[62.5%] rounded border border-dashed border-[#3a4a3e] bg-[#1e221e] text-[#6f8f76] text-[11px] font-medium flex items-center justify-center gap-2 px-2 overflow-hidden"
           >
-            <Plus class="w-3 h-3" />
-            <span>Generate 10s AI Video</span>
+            <button
+              type="button"
+              @click="editorStore.setActiveTab('ai')"
+              class="flex items-center gap-1 px-2.5 py-1 rounded hover:bg-[#242a24] hover:text-[#8eb596] transition whitespace-nowrap"
+            >
+              <Plus class="w-3 h-3 shrink-0" />
+              <span>Generate 10s AI Video</span>
+            </button>
+            <span class="text-[#3a4a3e] select-none">|</span>
+            <button
+              type="button"
+              @click="triggerTrack1Upload"
+              :disabled="isUploadingTrack1"
+              class="flex items-center gap-1 px-2.5 py-1 rounded hover:bg-[#242a24] hover:text-[#8eb596] transition whitespace-nowrap disabled:opacity-50"
+            >
+              <Upload class="w-3 h-3 shrink-0" />
+              <span>{{ isUploadingTrack1 ? 'Uploading...' : 'Upload Video Manual' }}</span>
+            </button>
+            <input
+              ref="track1FileInputRef"
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime,video/*"
+              class="hidden"
+              @change="handleTrack1FileSelect"
+            />
           </div>
         </TimelineTrack>
 
