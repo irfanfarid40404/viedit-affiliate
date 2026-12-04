@@ -188,21 +188,22 @@ const fadeOverlayStyle = computed(() => {
   }
 })
 
-// Transition between AI clip (0-10s) and User clip (10-16s)
+// Transition between AI clip (0-aiDuration) and User clip (aiDuration-duration)
 const transitionEffect = computed(() => {
   const t = videoStore.currentTime
+  const split = projectStore.aiDuration
   const transType = projectStore.transition.type
   const transDur = projectStore.transition.duration || 0.5
 
-  // Transition window centered around 10.0s (e.g. 9.75 to 10.25)
+  // Transition window centered around split time
   const halfDur = transDur / 2
-  const transStart = 10 - halfDur
-  const transEnd = 10 + halfDur
+  const transStart = split - halfDur
+  const transEnd = split + halfDur
 
   if (t < transStart || t > transEnd || transType === 'none') {
     return {
-      aiOpacity: t < 10 ? 1 : 0,
-      userOpacity: t >= 10 ? 1 : 0,
+      aiOpacity: t < split ? 1 : 0,
+      userOpacity: t >= split ? 1 : 0,
       blackOverlayOpacity: 0,
       transform: 'none',
     }
@@ -211,11 +212,11 @@ const transitionEffect = computed(() => {
   const progress = (t - transStart) / transDur // 0 to 1
 
   if (transType === 'fade') {
-    // Dip to Black / Transisi Gelap (0.5s centered at 10.0s)
+    // Dip to Black / Transisi Gelap
     const blackAlpha = 1 - Math.abs(progress - 0.5) * 2
     return {
-      aiOpacity: t < 10 ? 1 : 0,
-      userOpacity: t >= 10 ? 1 : 0,
+      aiOpacity: t < split ? 1 : 0,
+      userOpacity: t >= split ? 1 : 0,
       blackOverlayOpacity: Math.max(0, Math.min(1, blackAlpha)),
       transform: 'none',
     }
@@ -249,8 +250,8 @@ const transitionEffect = computed(() => {
   }
 
   return {
-    aiOpacity: t < 10 ? 1 : 0,
-    userOpacity: t >= 10 ? 1 : 0,
+    aiOpacity: t < split ? 1 : 0,
+    userOpacity: t >= split ? 1 : 0,
     blackOverlayOpacity: 0,
     transform: 'none',
   }
@@ -315,8 +316,9 @@ const userObjectFit = computed(() => {
 // Synchronize HTML5 video playback with videoStore.currentTime
 function syncVideoElements() {
   const t = videoStore.currentTime
+  const split = projectStore.aiDuration
 
-  if (t < 10) {
+  if (t < split) {
     // In AI clip segment
     if (aiVideoRef.value && projectStore.aiVideo) {
       if (Math.abs(aiVideoRef.value.currentTime - t) > 0.3) {
@@ -332,8 +334,8 @@ function syncVideoElements() {
       userVideoRef.value.pause()
     }
   } else {
-    // In User clip segment (10s to 16s)
-    const userOffset = t - 10 // 0 to 6
+    // In User clip segment
+    const userOffset = t - split // 0 to 6
     const userTrimStart = projectStore.userVideo?.trimStart || 0
     const targetUserTime = userTrimStart + userOffset
 

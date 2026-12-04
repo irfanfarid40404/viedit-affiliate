@@ -67,6 +67,7 @@ export interface ExportCompositionRequest {
     backgroundTrackUrl?: string
   }
   aspectRatio?: '9:16' | '4:5' | '16:9' | '1:1'
+  aiDuration?: number
   resolution?: '720p' | '1080p'
 }
 
@@ -258,6 +259,8 @@ export const videoExportService = {
       const aiGradingFilter = this.buildCapCutGradingFilter(req.filters)
 
       // 0.5s Dip-to-Black (Transisi Gelap) between Clip 1 and Clip 2
+      const aiDur = req.aiDuration || 10
+      const totalDur = aiDur + 6
       const transType = req.transition?.type || 'fade'
       const transDur = req.transition?.duration || 0.5
       const halfDur = transDur / 2 // 0.25s
@@ -266,7 +269,7 @@ export const videoExportService = {
       let userTransitionFilter = ''
 
       if (transType === 'fade') {
-        const fadeOutStart = Math.max(0, 10 - halfDur) // e.g. 9.75s
+        const fadeOutStart = Math.max(0, aiDur - halfDur)
         aiTransitionFilter = `fade=t=out:st=${fadeOutStart.toFixed(3)}:d=${halfDur.toFixed(3)}`
         userTransitionFilter = `fade=t=in:st=0:d=${halfDur.toFixed(3)}`
       }
@@ -280,12 +283,12 @@ export const videoExportService = {
       if (userTransitionFilter) userFiltersList.push(userTransitionFilter)
       const userFullVf = userFiltersList.join(',')
 
-      // Prepare AI segment (0-10s, with CapCut dark filter, text overlays & dip-to-black fadeout)
+      // Prepare AI segment (0-aiDur, with CapCut dark filter, text overlays & dip-to-black fadeout)
       const aiInputArgs: string[] = ['-y']
       if (aiPath && fs.existsSync(aiPath)) {
         aiInputArgs.push('-i', aiPath)
       } else {
-        aiInputArgs.push('-f', 'lavfi', '-i', `color=c=black:s=${targetW}x${targetH}:d=10:r=30`)
+        aiInputArgs.push('-f', 'lavfi', '-i', `color=c=black:s=${targetW}x${targetH}:d=${aiDur}:r=30`)
       }
 
       // Add each valid text overlay PNG as an input stream
@@ -306,7 +309,7 @@ export const videoExportService = {
       if (validTextOverlays.length === 0) {
         aiInputArgs.push(
           '-t',
-          '10',
+          String(aiDur),
           '-vf',
           aiFullVf,
           '-c:v',
@@ -339,7 +342,7 @@ export const videoExportService = {
           const t = validTextOverlays[i]
           const nextStream = `v${i + 1}`
           const startT = Math.max(0, t.startTime || 0)
-          const endT = Math.min(10, t.endTime || 10)
+          const endT = Math.min(aiDur, t.endTime || aiDur)
           filterSegments.push(
             `[${currentStream}][${t.streamIdx}:v]overlay=0:0:enable='between(t,${startT.toFixed(2)},${endT.toFixed(2)})'[${nextStream}]`
           )
@@ -348,7 +351,7 @@ export const videoExportService = {
 
         aiInputArgs.push(
           '-t',
-          '10',
+          String(aiDur),
           '-filter_complex',
           filterSegments.join(';'),
           '-map',
@@ -483,7 +486,7 @@ export const videoExportService = {
         '-b:a',
         '192k',
         '-t',
-        '16',
+        String(totalDur),
         '-shortest',
         finalOutputPath,
       ])

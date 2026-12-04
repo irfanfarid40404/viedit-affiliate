@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import type { ProjectState, EffectSettings } from '@/types/project'
 import type { VideoClip, AspectRatio, AudioSettings, TransitionSettings, VideoCropSettings } from '@/types/video'
 import { DEFAULT_CROP_SETTINGS } from '@/types/video'
@@ -11,7 +11,8 @@ export const useProjectStore = defineStore('project', () => {
   const id = ref<string>('project-' + Date.now())
   const name = ref<string>('Untitled AI Video')
   const aspectRatio = ref<AspectRatio>('9:16')
-  const duration = ref<number>(16) // Strict 16s: 0-10s AI + 10-16s User
+  const aiDuration = ref<10 | 8 | 6>(10)
+  const duration = computed<number>(() => aiDuration.value + 6) // 16s (10+6), 14s (8+6), or 12s (6+6)
 
   const aiVideo = ref<VideoClip | null>(null)
   const userVideo = ref<VideoClip | null>(null)
@@ -42,14 +43,31 @@ export const useProjectStore = defineStore('project', () => {
     duration: 0.5,
   })
 
-  // Set AI Video (strictly 10 seconds duration)
+  function setAiDuration(sec: 10 | 8 | 6) {
+    aiDuration.value = sec
+    if (aiVideo.value) {
+      aiVideo.value.duration = sec
+      aiVideo.value.trimEnd = sec
+    }
+    if (userVideo.value) {
+      userVideo.value.startTime = sec
+    }
+    texts.value = texts.value.map((t) => {
+      const startTime = Math.max(0, Math.min(sec - 0.5, t.startTime))
+      const endTime = Math.min(sec, Math.max(startTime + 0.5, t.endTime))
+      return { ...t, startTime, endTime }
+    })
+  }
+
+  // Set AI Video (10s, 8s, or 6s based on aiDuration)
   function setAIVideo(clip: VideoClip) {
+    const dur = aiDuration.value
     aiVideo.value = {
       ...clip,
       startTime: 0,
-      duration: 10,
+      duration: dur,
       trimStart: 0,
-      trimEnd: 10,
+      trimEnd: dur,
     }
   }
 
@@ -66,7 +84,7 @@ export const useProjectStore = defineStore('project', () => {
     const trimEnd = Math.min(rawDur, 6)
     userVideo.value = {
       ...clip,
-      startTime: 10,
+      startTime: aiDuration.value,
       duration: 6,
       trimStart: 0,
       trimEnd: trimEnd,
@@ -123,7 +141,7 @@ export const useProjectStore = defineStore('project', () => {
       ...aiVideo.value,
       id: 'user-replacement-' + Date.now(),
       name: `${aiVideo.value.name} (replacement)`,
-      startTime: 10,
+      startTime: aiDuration.value,
       duration: Math.min(aiVideo.value.duration, 6),
       trimStart: 0,
       trimEnd: Math.min(aiVideo.value.duration, 6),
@@ -144,9 +162,9 @@ export const useProjectStore = defineStore('project', () => {
       id: 'ai-replacement-' + Date.now(),
       name: `${userVideo.value.name} (AI replacement)`,
       startTime: 0,
-      duration: Math.min(userVideo.value.duration, 10),
+      duration: aiDuration.value,
       trimStart: 0,
-      trimEnd: Math.min(userVideo.value.duration, 10),
+      trimEnd: Math.min(userVideo.value.duration, aiDuration.value),
     }
 
     if (aiVideo.value?.url && aiVideo.value.url.startsWith('blob:')) {
@@ -169,8 +187,8 @@ export const useProjectStore = defineStore('project', () => {
       rotation: 0,
       scale: 1,
       opacity: 1,
-      startTime: 2,
-      endTime: 8,
+      startTime: 1,
+      endTime: Math.min(8, aiDuration.value),
       bold: true,
       italic: false,
       underline: false,
@@ -197,10 +215,10 @@ export const useProjectStore = defineStore('project', () => {
     if (index !== -1) {
       const merged = { ...texts.value[index], ...updates }
       if (merged.startTime !== undefined) {
-        merged.startTime = Math.max(0, Math.min(9.5, merged.startTime))
+        merged.startTime = Math.max(0, Math.min(aiDuration.value - 0.5, merged.startTime))
       }
       if (merged.endTime !== undefined) {
-        merged.endTime = Math.min(10, Math.max((merged.startTime || 0) + 0.5, merged.endTime))
+        merged.endTime = Math.min(aiDuration.value, Math.max((merged.startTime || 0) + 0.5, merged.endTime))
       }
       texts.value[index] = merged
     }
@@ -242,6 +260,7 @@ export const useProjectStore = defineStore('project', () => {
       id: id.value,
       name: name.value,
       aspectRatio: aspectRatio.value,
+      aiDuration: aiDuration.value,
       duration: duration.value,
       aiVideo: aiVideo.value,
       userVideo: userVideo.value,
@@ -259,7 +278,9 @@ export const useProjectStore = defineStore('project', () => {
     id,
     name,
     aspectRatio,
+    aiDuration,
     duration,
+    setAiDuration,
     aiVideo,
     userVideo,
     filters,

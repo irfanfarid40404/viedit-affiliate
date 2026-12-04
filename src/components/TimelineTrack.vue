@@ -5,6 +5,7 @@ const props = defineProps<{
   name: string
   icon: any
   badgeColor?: string
+  splitPercent?: number
 }>()
 </script>
 
@@ -25,10 +26,10 @@ const props = defineProps<{
 
     <!-- Track Body Right (Where clips live) -->
     <div class="flex-1 relative overflow-hidden bg-[#161616]">
-      <!-- 10s split line guide -->
+      <!-- Split line guide -->
       <div
         class="absolute top-0 bottom-0 w-px bg-[#333333] pointer-events-none z-0"
-        style="left: 62.5%;"
+        :style="{ left: `${splitPercent ?? 62.5}%` }"
       ></div>
       <slot />
     </div>

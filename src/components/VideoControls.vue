@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useVideoStore } from '@/stores/videoStore'
+import { useProjectStore } from '@/stores/projectStore'
 import { videoService } from '@/services/videoService'
 import {
   Play,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-vue-next'
 
 const videoStore = useVideoStore()
+const projectStore = useProjectStore()
 
 function handleTogglePlay() {
   videoStore.togglePlay()
@@ -34,7 +36,7 @@ function handleReset() {
       <div class="font-mono text-zinc-300 font-medium tracking-wider text-xs">
         <span class="text-zinc-100">{{ videoService.formatTime(videoStore.currentTime, true) }}</span>
         <span class="text-zinc-600 mx-1">/</span>
-        <span class="text-zinc-500">00:16.00</span>
+        <span class="text-zinc-500">{{ videoService.formatTime(projectStore.duration, true) }}</span>
       </div>
 
       <!-- Segment badge -->
@@ -46,7 +48,7 @@ function handleReset() {
             : 'bg-[#232830] text-[#a8c0d8] border-[#3a4450]'
         ]"
       >
-        {{ videoStore.activeSegment === 'ai' ? 'Segment: AI (0-10s)' : 'Segment: User (10-16s)' }}
+        {{ videoStore.activeSegment === 'ai' ? `Segment: AI (0-${projectStore.aiDuration}s)` : `Segment: User (${projectStore.aiDuration}-${projectStore.duration}s)` }}
       </span>
     </div>
 

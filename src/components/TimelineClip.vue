@@ -11,9 +11,8 @@ const props = defineProps<{
   totalDuration?: number
 }>()
 
-const totalDur = props.totalDuration || 16
-
 const styleObject = computed(() => {
+  const totalDur = props.totalDuration || 16
   const leftPercent = (props.startTime / totalDur) * 100
   const widthPercent = (props.duration / totalDur) * 100
   return {

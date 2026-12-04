@@ -14,7 +14,8 @@ export interface ProjectState {
   id: string
   name: string
   aspectRatio: AspectRatio
-  duration: number // 16 seconds standard
+  aiDuration?: 10 | 8 | 6
+  duration: number // 16s (10+6), 14s (8+6), or 12s (6+6)
   aiVideo: VideoClip | null
   userVideo: VideoClip | null
   filters: FilterSettings

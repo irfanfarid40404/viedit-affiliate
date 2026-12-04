@@ -388,7 +388,8 @@ export const browserExportService = {
       // 7. Start recording and playback loop
       recorder.start(100) // collect chunks every 100ms
 
-      const totalDuration = 16.0
+      const aiDuration = project.aiDuration || project.aiVideo?.duration || 10
+      const totalDuration = project.duration || aiDuration + 6
       const startTime = performance.now()
       let userPlaybackStarted = false
 
@@ -418,7 +419,7 @@ export const browserExportService = {
               let cloudUrl: string | undefined
               try {
                 const ext = selectedMime.includes('mp4') ? 'mp4' : 'webm'
-                const uploadFile = new File([finalBlob], `final-16s-${Date.now()}.${ext}`, {
+                const uploadFile = new File([finalBlob], `final-${totalDuration}s-${Date.now()}.${ext}`, {
                   type: selectedMime,
                 })
                 const blobRes = await videoService.uploadToBlob(uploadFile)
@@ -447,9 +448,9 @@ export const browserExportService = {
           // Progress update
           const percent = Math.min(98, Math.max(15, Math.round((elapsed / totalDuration) * 100)))
           onProgress({
-            phase: elapsed < 10 ? 'Rendering' : 'Applying effects',
+            phase: elapsed < aiDuration ? 'Rendering' : 'Applying effects',
             percent,
-            message: `Synthesizing composition: ${elapsed.toFixed(1)}s / 16.0s (${percent}%)`,
+            message: `Synthesizing composition: ${elapsed.toFixed(1)}s / ${totalDuration.toFixed(1)}s (${percent}%)`,
           })
 
           // Clear canvas with black background
@@ -459,27 +460,27 @@ export const browserExportService = {
           const transDur = project.transition?.duration || 0.5
           const halfDur = transDur / 2
 
-          if (elapsed < 10) {
-            // Segment 1: AI Video (0s - 10s)
+          if (elapsed < aiDuration) {
+            // Segment 1: AI Video (0s - aiDuration)
             if (hasAi && aiVideoEl.readyState >= 2) {
               drawVideoCover(aiVideoEl, project.aiVideo?.crop, true)
             }
 
             // CapCut grading overlays
             let aiWeight = 1.0
-            if (elapsed >= 10 - halfDur) {
-              aiWeight = Math.max(0, 1 - (elapsed - (10 - halfDur)) / halfDur)
+            if (elapsed >= aiDuration - halfDur) {
+              aiWeight = Math.max(0, 1 - (elapsed - (aiDuration - halfDur)) / halfDur)
             }
             drawCapCutOverlays(aiWeight)
 
             // Dip-to-black fade out
-            if (elapsed >= 10 - halfDur) {
-              const fadeAlpha = Math.min(1, (elapsed - (10 - halfDur)) / halfDur)
+            if (elapsed >= aiDuration - halfDur) {
+              const fadeAlpha = Math.min(1, (elapsed - (aiDuration - halfDur)) / halfDur)
               ctx!.fillStyle = `rgba(0, 0, 0, ${fadeAlpha.toFixed(3)})`
               ctx!.fillRect(0, 0, width, height)
             }
           } else {
-            // Segment 2: User Video (10s - 16s)
+            // Segment 2: User Video (aiDuration - totalDuration)
             if (!userPlaybackStarted) {
               userPlaybackStarted = true
               if (hasAi) aiVideoEl.pause()

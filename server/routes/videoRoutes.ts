@@ -207,6 +207,7 @@ videoRouter.post(
             effects: parsed.effects,
             audio: parsed.audio,
             aspectRatio: parsed.aspectRatio,
+            aiDuration: parsed.aiDuration || parsed.aiVideo?.duration || 10,
             resolution: parsed.resolution || '1080p',
           }
         } catch (e) {
@@ -226,10 +227,11 @@ videoRouter.post(
             const parts = file.fieldname.split('_')
             const idx = parseInt(parts[1], 10)
             const textItem = exportPayload.texts?.[idx]
+            const maxAiDur = exportPayload.aiDuration || 10
             textOverlayPaths.push({
               path: path.join(rootDir, 'uploads', file.filename),
               startTime: textItem?.startTime || 0,
-              endTime: Math.min(10, textItem?.endTime || 10),
+              endTime: Math.min(maxAiDur, textItem?.endTime || maxAiDur),
             })
           }
         }

@@ -74,9 +74,10 @@ export const ffmpegService = {
           message: 'Rendering typography and text overlays...',
         })
 
+        const aiDur = project.aiDuration || 10
         for (let i = 0; i < project.texts.length; i++) {
           const t = project.texts[i]
-          if (t.startTime < 10 && t.text && t.text.trim()) {
+          if (t.startTime < aiDur && t.text && t.text.trim()) {
             const blob = await videoService.renderTextItemToBlob(t, canvasW, canvasH)
             if (blob) {
               formData.append(`textOverlay_${i}`, blob, `text_${i}.png`)

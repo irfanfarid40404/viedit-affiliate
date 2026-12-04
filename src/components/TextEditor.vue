@@ -416,11 +416,11 @@ function handleDuplicateText(id: string) {
         </div>
       </div>
 
-      <!-- Timing on Timeline (Strictly Clip 1: 0 - 10s) -->
+      <!-- Timing on Timeline (Strictly Clip 1) -->
       <div class="p-2.5 rounded-md bg-[#202020] border border-[#2c2c2c] space-y-2">
         <div class="flex items-center gap-1.5 text-xs font-medium text-zinc-300">
           <Clock class="w-3.5 h-3.5 text-zinc-500" />
-          <span>Timeline Timing (Klip 1: 00:00 - 00:10)</span>
+          <span>Timeline Timing (Klip 1: 00:00 - 00:{{ projectStore.aiDuration < 10 ? '0' : '' }}{{ projectStore.aiDuration }})</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2 text-xs">
@@ -429,18 +429,18 @@ function handleDuplicateText(id: string) {
             <input
               type="number"
               min="0"
-              :max="Math.min(9.5, selectedText.endTime - 0.5)"
+              :max="Math.min(projectStore.aiDuration - 0.5, selectedText.endTime - 0.5)"
               step="0.5"
               v-model.number="selectedText.startTime"
               class="w-full bg-[#242424] border border-[#333] rounded px-2 py-1 text-zinc-100"
             />
           </div>
           <div>
-            <label class="text-[10px] text-zinc-500">End Time (max 10s)</label>
+            <label class="text-[10px] text-zinc-500">End Time (max {{ projectStore.aiDuration }}s)</label>
             <input
               type="number"
               :min="selectedText.startTime + 0.5"
-              max="10"
+              :max="projectStore.aiDuration"
               step="0.5"
               v-model.number="selectedText.endTime"
               class="w-full bg-[#242424] border border-[#333] rounded px-2 py-1 text-zinc-100"

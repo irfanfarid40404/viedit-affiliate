@@ -1,8 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { useProjectStore } from './projectStore'
 
 export const useVideoStore = defineStore('video', () => {
-  const currentTime = ref<number>(0) // 0 to 16s
+  const projectStore = useProjectStore()
+  const currentTime = ref<number>(0) // 0 to projectStore.duration
   const isPlaying = ref<boolean>(false)
   const masterVolume = ref<number>(1) // 0 to 1
   const isMuted = ref<boolean>(false)
@@ -13,17 +15,17 @@ export const useVideoStore = defineStore('video', () => {
   let animationFrameId: number | null = null
   let lastTimestamp: number | null = null
 
-  // Active clip segment: 0-10 is 'ai', 10-16 is 'user'
+  // Active clip segment: 0-aiDuration is 'ai', aiDuration-duration is 'user'
   const activeSegment = computed<'ai' | 'user'>(() => {
-    return currentTime.value < 10 ? 'ai' : 'user'
+    return currentTime.value < projectStore.aiDuration ? 'ai' : 'user'
   })
 
   // Offset inside current segment for video element
   const segmentCurrentTime = computed<number>(() => {
-    if (currentTime.value < 10) {
-      return currentTime.value // 0 to 10
+    if (currentTime.value < projectStore.aiDuration) {
+      return currentTime.value
     }
-    return currentTime.value - 10 // 0 to 6
+    return currentTime.value - projectStore.aiDuration
   })
 
   function play() {
@@ -46,7 +48,7 @@ export const useVideoStore = defineStore('video', () => {
     if (isPlaying.value) {
       pause()
     } else {
-      if (currentTime.value >= 16) {
+      if (currentTime.value >= projectStore.duration) {
         currentTime.value = 0
       }
       play()
@@ -54,7 +56,7 @@ export const useVideoStore = defineStore('video', () => {
   }
 
   function seek(time: number) {
-    const clamped = Math.max(0, Math.min(16, time))
+    const clamped = Math.max(0, Math.min(projectStore.duration, time))
     currentTime.value = Number(clamped.toFixed(3))
   }
 
@@ -69,11 +71,12 @@ export const useVideoStore = defineStore('video', () => {
     if (lastTimestamp !== null) {
       const delta = (now - lastTimestamp) / 1000
       let nextTime = currentTime.value + delta * playbackSpeed.value
-      if (nextTime >= 16) {
+      const totalDur = projectStore.duration
+      if (nextTime >= totalDur) {
         if (isLooping.value) {
           nextTime = 0
         } else {
-          nextTime = 16
+          nextTime = totalDur
           pause()
           currentTime.value = nextTime
           return
