@@ -429,31 +429,62 @@ export const videoExportService = {
         ])
       }
 
-      job.step = 'Merging 10s AI (graded) + 6s User (clean) tracks...'
+      job.step = `Merging ${aiDur}s AI (graded) + 6s User (clean) tracks...`
       job.progress = 65
 
-      // Concatenate files using filter_complex concat
+      // Concatenate or apply xfade transition between Clip 1 and Clip 2
       const mergedTemp = path.join(rootDir, 'exports', `temp-merged-${jobId}.mp4`)
-      await this.runFfmpeg(ffmpegPath, [
-        '-y',
-        '-i',
-        tempAi,
-        '-i',
-        tempUser,
-        '-filter_complex',
-        '[0:v][1:v]concat=n=2:v=1:a=0[v]',
-        '-map',
-        '[v]',
-        '-c:v',
-        'libx264',
-        '-preset',
-        'medium',
-        '-crf',
-        '17',
-        '-pix_fmt',
-        'yuv420p',
-        mergedTemp,
-      ])
+      const xfadeMap: Record<string, string> = {
+        slide: 'slideleft',
+        crossfade: 'fade',
+        zoom: 'zoomin',
+      }
+      const xfadeName = xfadeMap[transType]
+
+      if (xfadeName) {
+        const offset = Math.max(0, aiDur - transDur)
+        await this.runFfmpeg(ffmpegPath, [
+          '-y',
+          '-i',
+          tempAi,
+          '-i',
+          tempUser,
+          '-filter_complex',
+          `[0:v]settb=AVTB,fps=30[v0];[1:v]settb=AVTB,fps=30[v1];[v0][v1]xfade=transition=${xfadeName}:duration=${transDur.toFixed(3)}:offset=${offset.toFixed(3)}[v]`,
+          '-map',
+          '[v]',
+          '-c:v',
+          'libx264',
+          '-preset',
+          'medium',
+          '-crf',
+          '17',
+          '-pix_fmt',
+          'yuv420p',
+          mergedTemp,
+        ])
+      } else {
+        await this.runFfmpeg(ffmpegPath, [
+          '-y',
+          '-i',
+          tempAi,
+          '-i',
+          tempUser,
+          '-filter_complex',
+          '[0:v][1:v]concat=n=2:v=1:a=0[v]',
+          '-map',
+          '[v]',
+          '-c:v',
+          'libx264',
+          '-preset',
+          'medium',
+          '-crf',
+          '17',
+          '-pix_fmt',
+          'yuv420p',
+          mergedTemp,
+        ])
+      }
 
       job.step = 'Encoding final master MP4...'
       job.progress = 85

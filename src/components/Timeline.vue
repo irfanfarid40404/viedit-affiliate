@@ -235,16 +235,19 @@ async function handleTrack1FileSelect(e: Event) {
             v-for="m in markers"
             :key="m.time"
             class="absolute top-0 bottom-0 flex flex-col justify-between pointer-events-none"
+            :class="[
+              m.time === 0 ? 'items-start' : m.time === projectStore.duration ? '-translate-x-full items-end' : '-translate-x-1/2 items-center'
+            ]"
             :style="{ left: `${(m.time / projectStore.duration) * 100}%` }"
           >
             <span
-              class="text-[9px] font-mono -translate-x-1/2 pt-0.5 leading-none"
+              class="text-[9px] font-mono pt-0.5 leading-none whitespace-nowrap"
               :class="m.time === projectStore.aiDuration ? 'text-zinc-200 font-semibold' : 'text-zinc-600'"
             >
               {{ m.label }}
             </span>
             <div
-              class="w-px h-1.5 self-center"
+              class="w-px h-1.5"
               :class="m.time === projectStore.aiDuration ? 'bg-zinc-400' : 'bg-[#3a3a3a]'"
             ></div>
           </div>
@@ -340,6 +343,7 @@ async function handleTrack1FileSelect(e: Event) {
             :subtitle="`${textItem.startTime}s - ${textItem.endTime}s`"
             :startTime="textItem.startTime"
             :duration="textItem.endTime - textItem.startTime"
+            :totalDuration="projectStore.duration"
             colorClass="bg-[#4a3e28] border-[#9c7a3c] text-[#e3d3ae] font-medium"
             :isActive="editorStore.selectedTextId === textItem.id"
             @click="selectClip('text', textItem.id)"
@@ -347,12 +351,13 @@ async function handleTrack1FileSelect(e: Event) {
         </TimelineTrack>
 
         <!-- TRACK 4: EFFECT -->
-        <TimelineTrack name="TRACK 4: EFFECT" :icon="Wand2" badgeColor="bg-[#6f5f85]">
+        <TimelineTrack name="TRACK 4: EFFECT" :icon="Wand2" badgeColor="bg-[#6f5f85]" :splitPercent="splitPercent">
           <TimelineClip
             title="Cinematic Filters & Particle Overlay"
-            subtitle="Applied on Klip 1 (00:00 - 00:10)"
+            :subtitle="`Applied on Klip 1 (00:00 - 00:${projectStore.aiDuration < 10 ? '0' : ''}${projectStore.aiDuration})`"
             :startTime="0"
-            :duration="10"
+            :duration="projectStore.aiDuration"
+            :totalDuration="projectStore.duration"
             colorClass="bg-[#413a4c] border-[#6f5f85] text-[#d3cbe0]"
             @click="editorStore.setActiveTab('filters')"
           />

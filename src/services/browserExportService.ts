@@ -393,6 +393,10 @@ export const browserExportService = {
       const startTime = performance.now()
       let userPlaybackStarted = false
 
+      if (hasUser) {
+        userVideoEl.currentTime = project.userVideo?.trimStart || 0
+      }
+
       if (hasAi) {
         aiVideoEl.currentTime = 0
         aiVideoEl.play().catch(() => {})
@@ -457,10 +461,61 @@ export const browserExportService = {
           ctx!.fillStyle = '#000000'
           ctx!.fillRect(0, 0, width, height)
 
+          const transType = project.transition?.type || 'fade'
           const transDur = project.transition?.duration || 0.5
           const halfDur = transDur / 2
+          const inOverlapWindow =
+            transType !== 'none' &&
+            transType !== 'fade' &&
+            elapsed >= aiDuration - halfDur &&
+            elapsed <= aiDuration + halfDur
 
-          if (elapsed < aiDuration) {
+          if (inOverlapWindow) {
+            // Start User video right as the transition begins so there is zero seek/play delay
+            if (!userPlaybackStarted) {
+              userPlaybackStarted = true
+              if (hasUser) {
+                userVideoEl.currentTime = project.userVideo?.trimStart || 0
+                userVideoEl.play().catch(() => {})
+              }
+            }
+
+            const progress = Math.max(0, Math.min(1, (elapsed - (aiDuration - halfDur)) / transDur))
+
+            if (transType === 'slide') {
+              if (hasAi && aiVideoEl.readyState >= 2) {
+                ctx!.save()
+                ctx!.translate(-progress * width, 0)
+                drawVideoCover(aiVideoEl, project.aiVideo?.crop, true)
+                drawCapCutOverlays(1 - progress)
+                ctx!.restore()
+              }
+              if (hasUser && userVideoEl.readyState >= 2) {
+                ctx!.save()
+                ctx!.translate((1 - progress) * width, 0)
+                drawVideoCover(userVideoEl, project.userVideo?.crop, false)
+                ctx!.restore()
+              }
+            } else {
+              // crossfade or zoom
+              if (hasAi && aiVideoEl.readyState >= 2) {
+                drawVideoCover(aiVideoEl, project.aiVideo?.crop, true)
+                drawCapCutOverlays(1 - progress)
+              }
+              if (hasUser && userVideoEl.readyState >= 2) {
+                ctx!.save()
+                ctx!.globalAlpha = progress
+                if (transType === 'zoom') {
+                  const z = 1.08 - progress * 0.08
+                  ctx!.translate(width / 2, height / 2)
+                  ctx!.scale(z, z)
+                  ctx!.translate(-width / 2, -height / 2)
+                }
+                drawVideoCover(userVideoEl, project.userVideo?.crop, false)
+                ctx!.restore()
+              }
+            }
+          } else if (elapsed < aiDuration) {
             // Segment 1: AI Video (0s - aiDuration)
             if (hasAi && aiVideoEl.readyState >= 2) {
               drawVideoCover(aiVideoEl, project.aiVideo?.crop, true)
@@ -468,13 +523,13 @@ export const browserExportService = {
 
             // CapCut grading overlays
             let aiWeight = 1.0
-            if (elapsed >= aiDuration - halfDur) {
+            if (transType === 'fade' && elapsed >= aiDuration - halfDur) {
               aiWeight = Math.max(0, 1 - (elapsed - (aiDuration - halfDur)) / halfDur)
             }
             drawCapCutOverlays(aiWeight)
 
             // Dip-to-black fade out
-            if (elapsed >= aiDuration - halfDur) {
+            if (transType === 'fade' && elapsed >= aiDuration - halfDur) {
               const fadeAlpha = Math.min(1, (elapsed - (aiDuration - halfDur)) / halfDur)
               ctx!.fillStyle = `rgba(0, 0, 0, ${fadeAlpha.toFixed(3)})`
               ctx!.fillRect(0, 0, width, height)
@@ -489,6 +544,8 @@ export const browserExportService = {
                 userVideoEl.currentTime = userTrimStart
                 userVideoEl.play().catch(() => {})
               }
+            } else if (hasAi && !aiVideoEl.paused) {
+              aiVideoEl.pause()
             }
 
             if (hasUser && userVideoEl.readyState >= 2) {
@@ -496,8 +553,8 @@ export const browserExportService = {
             }
 
             // Dip-to-black fade in
-            if (elapsed <= 10 + halfDur) {
-              const fadeInAlpha = Math.max(0, 1 - (elapsed - 10) / halfDur)
+            if (transType === 'fade' && elapsed <= aiDuration + halfDur) {
+              const fadeInAlpha = Math.max(0, 1 - (elapsed - aiDuration) / halfDur)
               ctx!.fillStyle = `rgba(0, 0, 0, ${fadeInAlpha.toFixed(3)})`
               ctx!.fillRect(0, 0, width, height)
             }
@@ -506,7 +563,7 @@ export const browserExportService = {
           // Draw active Text Overlays
           if (project.texts && project.texts.length > 0) {
             for (const item of project.texts) {
-              if (elapsed >= item.startTime && elapsed <= Math.min(16, item.endTime)) {
+              if (elapsed >= item.startTime && elapsed <= Math.min(totalDuration, item.endTime)) {
                 drawTextItem(item)
               }
             }
