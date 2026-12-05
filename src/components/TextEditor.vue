@@ -95,6 +95,23 @@ trading berkat buku ini`,
 Itu artinya kamu perlu  
 Baca buku ini ✨📚`,
   },
+  {
+    id: 'hook-7-poin-pemalu-buku',
+    title: 'Kalau Kamu Orangnya (Pemalu & Polos)',
+    category: 'Buku',
+    recommendedSize: 26,
+    text: `Kalau kamu orangnya:
+
+1. Pemalu
+2. Mudah dimanfaatkan
+3. Gampang emosi
+4. Terlalu polos
+5. Mudah percaya
+6. Overthinking
+7. Sulit memahami orang
+
+Itu artinya kamu perlu baca buku ini. 🖤📚`,
+  },
 ]
 
 const selectedText = computed(() => {
@@ -177,7 +194,7 @@ function handleDuplicateText(id: string) {
           </div>
           <div>
             <span class="text-xs font-medium text-zinc-100 block">Template Hook Affiliate</span>
-            <span class="text-[10px] text-zinc-500">5 Pilihan Teks Viral Siap Pakai</span>
+            <span class="text-[10px] text-zinc-500">{{ HOOK_TEMPLATES.length }} Pilihan Teks Viral Siap Pakai</span>
           </div>
         </div>
         <component :is="isTemplatesOpen ? ChevronUp : ChevronDown" class="w-4 h-4 text-zinc-600" />
