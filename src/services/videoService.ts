@@ -222,15 +222,18 @@ export const videoService = {
     const fontSize = item.fontSize || 32
     const fontFamily = FONT_MAP[item.fontFamily] || 'sans-serif'
 
+    const align = item.textAlign || 'center'
     ctx.font = `${fontStyle}${fontWeight}${fontSize}px ${fontFamily}`
     ctx.textBaseline = 'middle'
-    ctx.textAlign = (item.textAlign as CanvasTextAlign) || 'center'
+    ctx.textAlign = align as CanvasTextAlign
 
     // 6. Multi-line split preserving user lines and spaces
     const lines = item.text.split('\n')
     const lineHeight = fontSize * (item.lineHeight || 1.25)
     const totalHeight = lines.length * lineHeight
     const startLineY = -(totalHeight / 2) + lineHeight / 2
+    const maxWidth = Math.max(...lines.map((l) => ctx.measureText(l).width))
+    const drawX = align === 'left' ? -maxWidth / 2 : align === 'right' ? maxWidth / 2 : 0
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]
@@ -251,19 +254,19 @@ export const videoService = {
       if (item.stroke?.enabled) {
         ctx.strokeStyle = item.stroke.color || '#000000'
         ctx.lineWidth = (item.stroke.width || 2) * 2
-        ctx.strokeText(line, 0, lineY)
+        ctx.strokeText(line, drawX, lineY)
       }
 
       // Text Fill
       ctx.fillStyle = item.color || '#ffffff'
-      ctx.fillText(line, 0, lineY)
+      ctx.fillText(line, drawX, lineY)
 
       // Underline
       if (item.underline) {
         const textMetrics = ctx.measureText(line)
-        let startX = -textMetrics.width / 2
-        if (item.textAlign === 'left') startX = 0
-        else if (item.textAlign === 'right') startX = -textMetrics.width
+        let startX = drawX - textMetrics.width / 2
+        if (align === 'left') startX = drawX
+        else if (align === 'right') startX = drawX - textMetrics.width
 
         ctx.strokeStyle = item.color || '#ffffff'
         ctx.lineWidth = Math.max(2, fontSize / 14)

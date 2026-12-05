@@ -332,13 +332,16 @@ export const browserExportService = {
         const fontSize = item.fontSize || 32
         const fontFamily = FONT_MAP[item.fontFamily] || 'sans-serif'
         ctx!.font = `${fontStyle}${fontWeight}${fontSize}px ${fontFamily}`
+        const align = item.textAlign || 'center'
         ctx!.textBaseline = 'middle'
-        ctx!.textAlign = (item.textAlign as CanvasTextAlign) || 'center'
+        ctx!.textAlign = align as CanvasTextAlign
 
         const lines = item.text.split('\n')
         const lineHeight = fontSize * (item.lineHeight || 1.25)
         const totalH = lines.length * lineHeight
         const startY = -(totalH / 2) + lineHeight / 2
+        const maxWidth = Math.max(...lines.map((l) => ctx!.measureText(l).width))
+        const drawX = align === 'left' ? -maxWidth / 2 : align === 'right' ? maxWidth / 2 : 0
 
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i]
@@ -349,9 +352,15 @@ export const browserExportService = {
             const metrics = ctx!.measureText(line)
             const padX = fontSize * 0.4
             const padY = fontSize * 0.2
+            const boxLeft =
+              align === 'left'
+                ? drawX - padX
+                : align === 'right'
+                  ? drawX - metrics.width - padX
+                  : -metrics.width / 2 - padX
             ctx!.fillStyle = item.backgroundColor
             ctx!.fillRect(
-              -metrics.width / 2 - padX,
+              boxLeft,
               curY - fontSize / 2 - padY,
               metrics.width + padX * 2,
               fontSize + padY * 2
@@ -374,12 +383,12 @@ export const browserExportService = {
             ctx!.strokeStyle = item.stroke.color || '#000000'
             ctx!.lineWidth = (item.stroke.width || 2) * 2
             ctx!.lineJoin = 'round'
-            ctx!.strokeText(line, 0, curY)
+            ctx!.strokeText(line, drawX, curY)
           }
 
           // Text fill
           ctx!.fillStyle = item.color || '#ffffff'
-          ctx!.fillText(line, 0, curY)
+          ctx!.fillText(line, drawX, curY)
         }
 
         ctx!.restore()

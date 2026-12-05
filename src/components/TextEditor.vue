@@ -16,6 +16,9 @@ import {
   ChevronDown,
   ChevronUp,
   Check,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
 } from 'lucide-vue-next'
 
 const projectStore = useProjectStore()
@@ -330,6 +333,55 @@ function handleDuplicateText(id: string) {
             v-model.number="selectedText.scale"
             class="w-full"
           />
+        </div>
+      </div>
+
+      <!-- Text Alignment (Rata Kiri / Tengah / Kanan) -->
+      <div>
+        <label class="text-[11px] text-zinc-500 block mb-1 font-medium">Text Alignment</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button
+            type="button"
+            @click="selectedText.textAlign = 'left'"
+            class="py-1.5 px-2 rounded border text-[11px] font-medium flex items-center justify-center gap-1.5 transition"
+            :class="[
+              selectedText.textAlign === 'left'
+                ? 'bg-[#2e2e2e] border-[#555] text-zinc-100'
+                : 'bg-[#262626] hover:bg-[#303030] border-[#333] text-zinc-400 hover:text-zinc-200'
+            ]"
+            title="Rata Kiri"
+          >
+            <AlignLeft class="w-3.5 h-3.5" />
+            <span>Rata Kiri</span>
+          </button>
+          <button
+            type="button"
+            @click="selectedText.textAlign = 'center'"
+            class="py-1.5 px-2 rounded border text-[11px] font-medium flex items-center justify-center gap-1.5 transition"
+            :class="[
+              !selectedText.textAlign || selectedText.textAlign === 'center'
+                ? 'bg-[#2e2e2e] border-[#555] text-zinc-100'
+                : 'bg-[#262626] hover:bg-[#303030] border-[#333] text-zinc-400 hover:text-zinc-200'
+            ]"
+            title="Rata Tengah"
+          >
+            <AlignCenter class="w-3.5 h-3.5" />
+            <span>Rata Tengah</span>
+          </button>
+          <button
+            type="button"
+            @click="selectedText.textAlign = 'right'"
+            class="py-1.5 px-2 rounded border text-[11px] font-medium flex items-center justify-center gap-1.5 transition"
+            :class="[
+              selectedText.textAlign === 'right'
+                ? 'bg-[#2e2e2e] border-[#555] text-zinc-100'
+                : 'bg-[#262626] hover:bg-[#303030] border-[#333] text-zinc-400 hover:text-zinc-200'
+            ]"
+            title="Rata Kanan"
+          >
+            <AlignRight class="w-3.5 h-3.5" />
+            <span>Rata Kanan</span>
+          </button>
         </div>
       </div>
 
