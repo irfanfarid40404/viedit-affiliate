@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useProjectStore } from '@/stores/projectStore'
 import { useEditorStore } from '@/stores/editorStore'
-import { FONT_OPTIONS, type FontFamilyKey } from '@/types/text'
+import { FONT_OPTIONS, tokenizeTextLines, type FontFamilyKey, type WordStyleOverride } from '@/types/text'
 import {
   Type,
   Plus,
@@ -120,6 +120,69 @@ Itu artinya kamu perlu baca buku ini. 🖤📚`,
 const selectedText = computed(() => {
   return projectStore.texts.find((t) => t.id === editorStore.selectedTextId) || null
 })
+
+const selectedWordIndex = ref<number | null>(null)
+const isWordStyleOpen = ref(true)
+
+const wordTokens = computed(() => {
+  if (!selectedText.value?.text) return []
+  const lines = tokenizeTextLines(selectedText.value.text)
+  const words: { wordIndex: number; text: string }[] = []
+  for (const line of lines) {
+    for (const tok of line) {
+      if (!tok.isSpace && tok.wordIndex !== undefined) {
+        words.push({ wordIndex: tok.wordIndex, text: tok.text })
+      }
+    }
+  }
+  return words
+})
+
+watch(
+  () => editorStore.selectedTextId,
+  () => {
+    selectedWordIndex.value = null
+  }
+)
+
+const activeWordStyle = computed<WordStyleOverride>(() => {
+  if (!selectedText.value || selectedWordIndex.value === null) return {}
+  return selectedText.value.wordStyles?.[selectedWordIndex.value] || {}
+})
+
+function updateWordStyle(patch: Partial<WordStyleOverride>) {
+  if (!selectedText.value || selectedWordIndex.value === null) return
+  const currentMap = { ...(selectedText.value.wordStyles || {}) }
+  const nextStyle: WordStyleOverride = {
+    ...(currentMap[selectedWordIndex.value] || {}),
+    ...patch,
+  }
+  if (nextStyle.color === undefined) delete nextStyle.color
+  if (nextStyle.fontSize === undefined) delete nextStyle.fontSize
+  if (nextStyle.bold === undefined) delete nextStyle.bold
+
+  if (Object.keys(nextStyle).length === 0) {
+    delete currentMap[selectedWordIndex.value]
+  } else {
+    currentMap[selectedWordIndex.value] = nextStyle
+  }
+  selectedText.value.wordStyles = currentMap
+}
+
+function resetWordStyle(idx: number) {
+  if (!selectedText.value?.wordStyles) return
+  const currentMap = { ...selectedText.value.wordStyles }
+  delete currentMap[idx]
+  selectedText.value.wordStyles = currentMap
+}
+
+function resetAllWordStyles() {
+  if (!selectedText.value) return
+  selectedText.value.wordStyles = {}
+  selectedWordIndex.value = null
+}
+
+const WORD_COLOR_SWATCHES = ['#ffffff', '#facc15', '#e0972f', '#ef4444', '#22c55e', '#38bdf8']
 
 function applyTemplate(tmpl: HookTemplate) {
   if (selectedText.value) {
@@ -287,6 +350,134 @@ function handleDuplicateText(id: string) {
           placeholder="Ketik teks... (Enter untuk ganti baris, spasi tetap tersimpan)"
           class="w-full bg-[#242424] border border-[#333] focus:border-[#e0972f] rounded p-2 text-xs text-zinc-100 outline-none resize-y"
         ></textarea>
+      </div>
+
+      <!-- Per-Word Styling (Color & Size per word) -->
+      <div v-if="wordTokens.length > 0" class="p-2.5 rounded-md bg-[#202020] border border-[#2c2c2c] space-y-2.5">
+        <div class="flex items-center justify-between">
+          <button
+            type="button"
+            @click="isWordStyleOpen = !isWordStyleOpen"
+            class="flex items-center gap-1.5 text-xs font-medium text-zinc-200 hover:text-white"
+          >
+            <Palette class="w-3.5 h-3.5 text-[#e0972f]" />
+            <span>Edit Per Kata (Warna & Ukuran)</span>
+          </button>
+          <button
+            v-if="selectedText.wordStyles && Object.keys(selectedText.wordStyles).length > 0"
+            type="button"
+            @click="resetAllWordStyles"
+            class="text-[10px] text-zinc-500 hover:text-zinc-200 underline"
+          >
+            Reset Semua
+          </button>
+        </div>
+
+        <div v-show="isWordStyleOpen" class="space-y-2.5">
+          <div class="flex flex-wrap gap-1 max-h-28 overflow-y-auto p-1.5 rounded bg-[#171717] border border-[#262626]">
+            <button
+              v-for="w in wordTokens"
+              :key="w.wordIndex"
+              type="button"
+              @click="selectedWordIndex = selectedWordIndex === w.wordIndex ? null : w.wordIndex"
+              class="px-1.5 py-0.5 rounded text-[11px] border transition flex items-center gap-1"
+              :class="[
+                selectedWordIndex === w.wordIndex
+                  ? 'bg-[#332a1c] border-[#e0972f] text-zinc-100 font-semibold'
+                  : selectedText.wordStyles?.[w.wordIndex]
+                    ? 'bg-[#262626] border-[#555] text-zinc-200'
+                    : 'bg-[#202020] border-[#2c2c2c] text-zinc-400 hover:text-zinc-200'
+              ]"
+            >
+              <span
+                v-if="selectedText.wordStyles?.[w.wordIndex]?.color"
+                class="w-2 h-2 rounded-full shrink-0"
+                :style="{ backgroundColor: selectedText.wordStyles[w.wordIndex].color }"
+              ></span>
+              <span>{{ w.text }}</span>
+            </button>
+          </div>
+
+          <div v-if="selectedWordIndex !== null && wordTokens[selectedWordIndex]" class="p-2 rounded bg-[#181818] border border-[#2c2c2c] space-y-2.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-zinc-400">
+                Kata terpilih: <strong class="text-[#e0972f]">"{{ wordTokens[selectedWordIndex]?.text }}"</strong>
+              </span>
+              <button
+                v-if="selectedText.wordStyles?.[selectedWordIndex]"
+                type="button"
+                @click="resetWordStyle(selectedWordIndex)"
+                class="text-[10px] text-zinc-500 hover:text-zinc-200 underline"
+              >
+                Reset Kata
+              </button>
+            </div>
+
+            <!-- Word Color -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[10px] text-zinc-500">
+                <span>Warna Kata</span>
+                <span class="font-mono text-zinc-300">{{ activeWordStyle.color || 'Default' }}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="color"
+                  :value="activeWordStyle.color || selectedText.color"
+                  @input="updateWordStyle({ color: ($event.target as HTMLInputElement).value })"
+                  class="w-6 h-6 rounded cursor-pointer border border-[#333] bg-transparent shrink-0"
+                />
+                <button
+                  v-for="swatch in WORD_COLOR_SWATCHES"
+                  :key="swatch"
+                  type="button"
+                  @click="updateWordStyle({ color: swatch })"
+                  class="w-5 h-5 rounded-full border transition shrink-0"
+                  :class="activeWordStyle.color === swatch ? 'border-white scale-110' : 'border-[#444]'"
+                  :style="{ backgroundColor: swatch }"
+                  :title="swatch"
+                ></button>
+                <button
+                  type="button"
+                  @click="updateWordStyle({ color: undefined })"
+                  class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-[#242424] text-zinc-400 hover:text-zinc-200 border border-[#333]"
+                >
+                  Default
+                </button>
+              </div>
+            </div>
+
+            <!-- Word Font Size -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[10px] text-zinc-500">
+                <span>Ukuran Kata</span>
+                <span class="font-mono text-zinc-300">
+                  {{ activeWordStyle.fontSize ? `${activeWordStyle.fontSize}px` : `Default (${selectedText.fontSize}px)` }}
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input
+                  type="range"
+                  min="14"
+                  max="96"
+                  :value="activeWordStyle.fontSize || selectedText.fontSize"
+                  @input="updateWordStyle({ fontSize: parseInt(($event.target as HTMLInputElement).value, 10) })"
+                  class="flex-1"
+                />
+                <button
+                  type="button"
+                  @click="updateWordStyle({ fontSize: undefined })"
+                  class="text-[10px] px-1.5 py-0.5 rounded bg-[#242424] text-zinc-400 hover:text-zinc-200 border border-[#333]"
+                >
+                  Default
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div v-else class="text-[10px] text-zinc-500 text-center py-0.5">
+            Klik salah satu kata di atas untuk ubah warna atau ukurannya.
+          </div>
+        </div>
       </div>
 
       <!-- Font Family Picker -->
@@ -475,13 +666,54 @@ function handleDuplicateText(id: string) {
           />
         </div>
 
-        <div class="flex items-center justify-between text-xs pt-1 border-t border-[#2c2c2c]">
-          <span class="text-zinc-300 font-medium">Stroke Outline</span>
-          <input
-            type="checkbox"
-            v-model="selectedText.stroke.enabled"
-            class="rounded accent-[#e0972f]"
-          />
+        <div class="space-y-2 pt-1.5 border-t border-[#2c2c2c]">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-zinc-300 font-medium">Border / Stroke Outline</span>
+            <input
+              type="checkbox"
+              v-model="selectedText.stroke.enabled"
+              class="rounded accent-[#e0972f]"
+            />
+          </div>
+
+          <div v-if="selectedText.stroke.enabled" class="space-y-2 pt-1 pl-1">
+            <!-- Stroke Color -->
+            <div class="flex items-center gap-1.5">
+              <input
+                type="color"
+                v-model="selectedText.stroke.color"
+                class="w-6 h-6 rounded cursor-pointer border border-[#333] bg-transparent shrink-0"
+                title="Pilih warna border teks"
+              />
+              <button
+                v-for="swatch in ['#000000', '#ffffff', '#e0972f', '#facc15', '#ef4444', '#38bdf8']"
+                :key="swatch"
+                type="button"
+                @click="selectedText.stroke.color = swatch"
+                class="w-4 h-4 rounded-full border transition shrink-0"
+                :class="selectedText.stroke.color === swatch ? 'border-white scale-110' : 'border-[#444]'"
+                :style="{ backgroundColor: swatch }"
+                :title="swatch"
+              ></button>
+              <span class="ml-auto font-mono text-[10px] text-zinc-400">{{ selectedText.stroke.color }}</span>
+            </div>
+
+            <!-- Stroke Width -->
+            <div>
+              <div class="flex items-center justify-between text-[10px] text-zinc-500 mb-0.5">
+                <span>Ketebalan Border</span>
+                <span class="font-mono text-zinc-300">{{ selectedText.stroke.width }}px</span>
+              </div>
+              <input
+                type="range"
+                min="1"
+                max="10"
+                step="0.5"
+                v-model.number="selectedText.stroke.width"
+                class="w-full"
+              />
+            </div>
+          </div>
         </div>
       </div>
 

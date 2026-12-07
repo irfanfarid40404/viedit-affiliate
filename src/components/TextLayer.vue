@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { useProjectStore } from '@/stores/projectStore'
 import { useVideoStore } from '@/stores/videoStore'
 import { useEditorStore } from '@/stores/editorStore'
-import { FONT_OPTIONS } from '@/types/text'
+import { FONT_OPTIONS, tokenizeTextLines } from '@/types/text'
 import type { TextItem } from '@/types/text'
 import { RotateCw } from 'lucide-vue-next'
 
@@ -16,11 +16,12 @@ const props = defineProps<{
   containerHeight: number
 }>()
 
-// Active texts visible at currentTime (Strictly Klip 1: 0 - 10s only)
+// Active texts visible at currentTime (Strictly Klip 1)
 const visibleTexts = computed(() => {
   const t = videoStore.currentTime
-  if (t >= 10) return []
-  return projectStore.texts.filter((item) => t >= item.startTime && t <= Math.min(10, item.endTime))
+  const maxAi = projectStore.aiDuration
+  if (t >= maxAi) return []
+  return projectStore.texts.filter((item) => t >= item.startTime && t <= Math.min(maxAi, item.endTime))
 })
 
 function getFontFamilyCss(label: string): string {
@@ -239,9 +240,9 @@ function onPointerUp() {
           </div>
         </template>
 
-        <!-- Rendered Text Content (Proportionally scaled to 720x1280 canonical video) -->
-        <span
-          class="block whitespace-pre select-none"
+        <!-- Rendered Text Content (Proportionally scaled to 720x1280 canonical video, with per-word overrides) -->
+        <div
+          class="select-none"
           :style="{
             fontFamily: getFontFamilyCss(item.fontFamily),
             fontSize: `${((item.fontSize || 32) * ((props.containerHeight || 640) / 1280)).toFixed(2)}px`,
@@ -252,12 +253,35 @@ function onPointerUp() {
             textAlign: item.textAlign || 'center',
             textShadow: getTextShadowCss(item),
             WebkitTextStroke: getWebkitStroke(item),
+            paintOrder: item.stroke.enabled ? 'stroke fill' : undefined,
             letterSpacing: item.letterSpacing ? `${(item.letterSpacing * ((props.containerHeight || 640) / 1280)).toFixed(2)}px` : undefined,
             lineHeight: item.lineHeight || 1.25,
           }"
         >
-          {{ item.text || 'YOUR TEXT HERE' }}
-        </span>
+          <template v-if="item.text">
+            <div
+              v-for="(lineTokens, lineIdx) in tokenizeTextLines(item.text)"
+              :key="lineIdx"
+              class="whitespace-pre"
+            >
+              <template v-if="lineTokens.length === 0">&nbsp;</template>
+              <span
+                v-for="(tok, tokIdx) in lineTokens"
+                :key="tokIdx"
+                :style="tok.wordIndex !== undefined && item.wordStyles?.[tok.wordIndex] ? {
+                  color: item.wordStyles[tok.wordIndex].color || item.color,
+                  fontSize: item.wordStyles[tok.wordIndex].fontSize
+                    ? `${(item.wordStyles[tok.wordIndex].fontSize! * ((props.containerHeight || 640) / 1280)).toFixed(2)}px`
+                    : undefined,
+                  fontWeight: item.wordStyles[tok.wordIndex].bold !== undefined
+                    ? (item.wordStyles[tok.wordIndex].bold ? 'bold' : 'normal')
+                    : undefined,
+                } : undefined"
+              >{{ tok.text }}</span>
+            </div>
+          </template>
+          <span v-else class="whitespace-pre">YOUR TEXT HERE</span>
+        </div>
       </div>
     </div>
   </div>

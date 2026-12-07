@@ -63,6 +63,12 @@ export interface TextStrokeStyle {
   width: number
 }
 
+export interface WordStyleOverride {
+  color?: string
+  fontSize?: number
+  bold?: boolean
+}
+
 export interface TextItem {
   id: string
   text: string
@@ -85,4 +91,26 @@ export interface TextItem {
   letterSpacing?: number
   lineHeight?: number
   textAlign?: 'left' | 'center' | 'right'
+  wordStyles?: Record<number, WordStyleOverride>
+}
+
+export interface TextToken {
+  text: string
+  isSpace: boolean
+  wordIndex?: number
+}
+
+/** Split text into lines and word/whitespace tokens with stable 0-based word indices. */
+export function tokenizeTextLines(text: string): TextToken[][] {
+  let wordIndex = 0
+  return (text || '').split('\n').map((line) => {
+    const parts = line.split(/(\s+)/).filter((p) => p.length > 0)
+    return parts.map((part) => {
+      if (/^\s+$/.test(part)) {
+        return { text: part, isSpace: true }
+      }
+      const idx = wordIndex++
+      return { text: part, isSpace: false, wordIndex: idx }
+    })
+  })
 }

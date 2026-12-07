@@ -1,6 +1,7 @@
 import type { ProjectState } from '@/types/project'
 import type { VideoCropSettings } from '@/types/video'
-import { FONT_MAP, type TextItem } from '@/types/text'
+import type { TextItem } from '@/types/text'
+import { drawTextItemOnCanvas } from '@/utils/canvasTextRenderer'
 import type { ProgressCallback } from './ffmpegService'
 import { videoService } from './videoService'
 
@@ -311,87 +312,7 @@ export const browserExportService = {
 
       // Helper function to draw text items on canvas
       function drawTextItem(item: TextItem) {
-        if (!item.text || !item.text.trim()) return
-
-        ctx!.save()
-        const posX = (item.x / 100) * width
-        const posY = (item.y / 100) * height
-        ctx!.translate(posX, posY)
-
-        if (item.rotation) {
-          ctx!.rotate((item.rotation * Math.PI) / 180)
-        }
-
-        const resScale = height / 1280
-        const effScale = (item.scale || 1) * resScale
-        ctx!.scale(effScale, effScale)
-        ctx!.globalAlpha = item.opacity !== undefined ? item.opacity : 1
-
-        const fontStyle = item.italic ? 'italic ' : ''
-        const fontWeight = item.bold ? 'bold ' : 'normal '
-        const fontSize = item.fontSize || 32
-        const fontFamily = FONT_MAP[item.fontFamily] || 'sans-serif'
-        ctx!.font = `${fontStyle}${fontWeight}${fontSize}px ${fontFamily}`
-        const align = item.textAlign || 'center'
-        ctx!.textBaseline = 'middle'
-        ctx!.textAlign = align as CanvasTextAlign
-
-        const lines = item.text.split('\n')
-        const lineHeight = fontSize * (item.lineHeight || 1.25)
-        const totalH = lines.length * lineHeight
-        const startY = -(totalH / 2) + lineHeight / 2
-        const maxWidth = Math.max(...lines.map((l) => ctx!.measureText(l).width))
-        const drawX = align === 'left' ? -maxWidth / 2 : align === 'right' ? maxWidth / 2 : 0
-
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i]
-          const curY = startY + i * lineHeight
-
-          // Background box
-          if (item.backgroundColor && item.backgroundColor !== 'transparent') {
-            const metrics = ctx!.measureText(line)
-            const padX = fontSize * 0.4
-            const padY = fontSize * 0.2
-            const boxLeft =
-              align === 'left'
-                ? drawX - padX
-                : align === 'right'
-                  ? drawX - metrics.width - padX
-                  : -metrics.width / 2 - padX
-            ctx!.fillStyle = item.backgroundColor
-            ctx!.fillRect(
-              boxLeft,
-              curY - fontSize / 2 - padY,
-              metrics.width + padX * 2,
-              fontSize + padY * 2
-            )
-          }
-
-          // Shadow
-          if (item.shadow?.enabled) {
-            ctx!.shadowColor = item.shadow.color || 'rgba(0,0,0,0.8)'
-            ctx!.shadowBlur = item.shadow.blur || 8
-            ctx!.shadowOffsetX = item.shadow.offsetX || 2
-            ctx!.shadowOffsetY = item.shadow.offsetY || 2
-          } else {
-            ctx!.shadowColor = 'transparent'
-            ctx!.shadowBlur = 0
-          }
-
-          // Stroke / Outline
-          if (item.stroke?.enabled) {
-            ctx!.strokeStyle = item.stroke.color || '#000000'
-            ctx!.lineWidth = (item.stroke.width || 2) * 2
-            ctx!.lineJoin = 'round'
-            ctx!.strokeText(line, drawX, curY)
-          }
-
-          // Text fill
-          ctx!.fillStyle = item.color || '#ffffff'
-          ctx!.fillText(line, drawX, curY)
-        }
-
-        ctx!.restore()
+        drawTextItemOnCanvas(ctx!, item, width, height)
       }
 
       // 7. Start recording and playback loop

@@ -1,5 +1,6 @@
 import type { VideoClip } from '@/types/video'
-import { FONT_MAP, type TextItem } from '@/types/text'
+import type { TextItem } from '@/types/text'
+import { drawTextItemOnCanvas } from '@/utils/canvasTextRenderer'
 
 export interface VideoMetadata {
   duration: number
@@ -196,88 +197,7 @@ export const videoService = {
       await document.fonts.ready
     }
 
-    ctx.save()
-
-    // 1. Position on canvas
-    const posX = (item.x / 100) * canvasW
-    const posY = (item.y / 100) * canvasH
-    ctx.translate(posX, posY)
-
-    // 2. Rotation
-    if (item.rotation) {
-      ctx.rotate((item.rotation * Math.PI) / 180)
-    }
-
-    // 3. Exact proportional scaling to match 720x1280 canonical video
-    const resScale = canvasH / 1280
-    const effectiveScale = (item.scale || 1) * resScale
-    ctx.scale(effectiveScale, effectiveScale)
-
-    // 4. Opacity
-    ctx.globalAlpha = item.opacity !== undefined ? item.opacity : 1
-
-    // 5. Font
-    const fontStyle = item.italic ? 'italic ' : ''
-    const fontWeight = item.bold ? 'bold ' : 'normal '
-    const fontSize = item.fontSize || 32
-    const fontFamily = FONT_MAP[item.fontFamily] || 'sans-serif'
-
-    const align = item.textAlign || 'center'
-    ctx.font = `${fontStyle}${fontWeight}${fontSize}px ${fontFamily}`
-    ctx.textBaseline = 'middle'
-    ctx.textAlign = align as CanvasTextAlign
-
-    // 6. Multi-line split preserving user lines and spaces
-    const lines = item.text.split('\n')
-    const lineHeight = fontSize * (item.lineHeight || 1.25)
-    const totalHeight = lines.length * lineHeight
-    const startLineY = -(totalHeight / 2) + lineHeight / 2
-    const maxWidth = Math.max(...lines.map((l) => ctx.measureText(l).width))
-    const drawX = align === 'left' ? -maxWidth / 2 : align === 'right' ? maxWidth / 2 : 0
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      const lineY = startLineY + i * lineHeight
-
-      // Shadow
-      if (item.shadow?.enabled) {
-        ctx.shadowColor = item.shadow.color || 'rgba(0,0,0,0.8)'
-        ctx.shadowBlur = item.shadow.blur || 8
-        ctx.shadowOffsetX = item.shadow.offsetX || 2
-        ctx.shadowOffsetY = item.shadow.offsetY || 2
-      } else {
-        ctx.shadowColor = 'transparent'
-        ctx.shadowBlur = 0
-      }
-
-      // Stroke
-      if (item.stroke?.enabled) {
-        ctx.strokeStyle = item.stroke.color || '#000000'
-        ctx.lineWidth = (item.stroke.width || 2) * 2
-        ctx.strokeText(line, drawX, lineY)
-      }
-
-      // Text Fill
-      ctx.fillStyle = item.color || '#ffffff'
-      ctx.fillText(line, drawX, lineY)
-
-      // Underline
-      if (item.underline) {
-        const textMetrics = ctx.measureText(line)
-        let startX = drawX - textMetrics.width / 2
-        if (align === 'left') startX = drawX
-        else if (align === 'right') startX = drawX - textMetrics.width
-
-        ctx.strokeStyle = item.color || '#ffffff'
-        ctx.lineWidth = Math.max(2, fontSize / 14)
-        ctx.beginPath()
-        ctx.moveTo(startX, lineY + fontSize * 0.45)
-        ctx.lineTo(startX + textMetrics.width, lineY + fontSize * 0.45)
-        ctx.stroke()
-      }
-    }
-
-    ctx.restore()
+    drawTextItemOnCanvas(ctx, item, canvasW, canvasH)
 
     return new Promise((resolve) => {
       canvas.toBlob((blob) => resolve(blob), 'image/png')
