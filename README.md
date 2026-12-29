@@ -107,7 +107,7 @@ npm run dev
 
 ---
 
-## 📂 Project Structure.
+## 📂 Project Structure
 
 ```
 VideoAffiliate/
