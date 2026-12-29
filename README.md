@@ -9,35 +9,36 @@ The application allows users to generate a 10-second AI video using Google Gemin
 ## 🚀 Key Features
 
 1. **AI Video Generation (00:00 - 00:10)**
+
    - Powered by Google Gemini / Veo 2.0 API (`veo-2.0-generate-video:predictLongRunning`).
    - Secure backend proxy with asynchronous operation polling.
    - Built-in procedural video generator fallback for offline or testing mode without API keys.
-
 2. **User Video Upload & Trim (00:10 - 00:16)**
+
    - Drag-and-drop video upload (MP4, MOV, WebM up to 250MB).
    - Real-time client-side thumbnail generation and duration analysis.
    - 6-second trim window slider with instant preview.
-
 3. **CapCut-Style Real-Time Cinematic Filters**
+
    - 12 individual adjustment sliders: Temperature, Hue (-18°), Saturation (-50%), Brightness (-31%), Contrast (+20%), Highlight (-10%), Shadow (-10%), Illumination (-10%), Sharpen, Particles, Fade, and Vignette.
    - Built-in presets: **Cinematic Default**, **Cyberpunk**, **Warm Vintage**.
    - Custom preset saving to `localStorage`.
    - Real-time animated canvas particles and CSS filter rendering.
-
 4. **Interactive Text Overlay System**
+
    - Draggable, rotatable, and resizable text layers directly on the video canvas.
    - 9 Google Font pairings: Classic (Inter), Modern (Montserrat), Serif (Playfair Display), Bold (Anton), Elegant (Cinzel), Handwriting (Dancing Script), Retro (Righteous), etc.
    - Fine-grained start/end time markers on the timeline.
-
 5. **4-Track Synchronized Master Timeline (0-16s)**
+
    - Multi-track timeline layout:
      - **Track 1**: AI Video clip (0s - 10s)
      - **Track 2**: User Video clip (10s - 16s)
      - **Track 3**: Text overlays
      - **Track 4**: Transitions & Effects
    - Seamless dual-element video player engine switching between AI and User clips at exactly 10.0s.
-
 6. **FFmpeg Master Export Engine**
+
    - Server-side FFmpeg pipeline: video scaling, padding, concatenation, color grading, text overlay burning (`drawtext`), and AAC audio mixing.
    - Real-time progress tracker in modal dialog.
 
@@ -54,10 +55,12 @@ The application allows users to generate a 10-second AI video using Google Gemin
 ## 🏁 Quick Start
 
 ### 1. Prerequisites
+
 - Node.js 18+ (verified on Node v24)
 - FFmpeg installed (`brew install ffmpeg` on macOS)
 
 ### 2. Installation
+
 ```bash
 git clone <repo-url>
 cd VideoAffiliate
@@ -65,20 +68,27 @@ npm install
 ```
 
 ### 3. Environment Setup
+
 Copy `.env.example` to `.env`:
+
 ```bash
 cp .env.example .env
 ```
+
 Optional: set your Google Gemini API key:
+
 ```env
 GEMINI_API_KEY=your_google_api_key_here
 FFMPEG_PATH=/opt/homebrew/bin/ffmpeg
 PORT=5001
 ```
+
 *(If no API key is provided, the application automatically uses the procedural video generator for testing).*
 
 ### 4. Running the Application
+
 Run both frontend and backend concurrently:
+
 ```bash
 npm run dev
 ```
@@ -97,7 +107,7 @@ npm run dev
 
 ---
 
-## 📂 Project Structure
+## 📂 Project Structure.
 
 ```
 VideoAffiliate/
